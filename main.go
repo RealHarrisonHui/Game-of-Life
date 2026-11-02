@@ -69,6 +69,7 @@ func main() {
 	}
 }
 
+// For Ctrl+C force quit
 func sigint() {
 	sigint := make(chan os.Signal, 1)
 	signal.Notify(sigint, syscall.SIGINT, syscall.SIGTERM)
