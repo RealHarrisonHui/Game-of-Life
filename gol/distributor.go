@@ -2,6 +2,7 @@ package gol
 
 import (
 	"fmt"
+	"time"
 
 	"uk.ac.bris.cs/gameoflife/util"
 )
@@ -32,8 +33,18 @@ func distributor(p Params, c distributorChannels) {
 		go worker(i*p.ImageHeight/p.Threads, (i+1)*p.ImageHeight/p.Threads, jobs[i], results)
 	}
 
+	// Report the alive count every 2 seconds, but only between turns.
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+
 	// Execute all turns of the Game of Life.
 	for turn < p.Turns {
+		select {
+		case <-ticker.C:
+			c.events <- AliveCellsCount{turn, len(aliveCells(src))}
+		default:
+		}
+
 		// Give every worker the same two boards for this turn.
 		for _, workerJobs := range jobs {
 			workerJobs <- job{src, dst}
