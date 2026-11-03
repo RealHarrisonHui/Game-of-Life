@@ -14,6 +14,7 @@ type distributorChannels struct {
 	ioFilename chan<- string
 	ioOutput   chan<- uint8
 	ioInput    <-chan uint8
+	keyPresses <-chan rune
 }
 
 // distributor divides the work between workers and interacts with other goroutines.
@@ -38,10 +39,22 @@ func distributor(p Params, c distributorChannels) {
 	defer ticker.Stop()
 
 	// Execute all turns of the Game of Life.
+turns:
 	for turn < p.Turns {
 		select {
 		case <-ticker.C:
 			c.events <- AliveCellsCount{turn, len(aliveCells(src))}
+		case key := <-c.keyPresses:
+			switch key {
+			case 's':
+				saveWorld(p, c, src, turn)
+			case 'q':
+				break turns
+			case 'p':
+				if quit := pause(p, c, src, turn); quit {
+					break turns
+				}
+			}
 		default:
 		}
 
@@ -117,6 +130,22 @@ func saveWorld(p Params, c distributorChannels, world [][]byte, turn int) {
 	<-c.ioIdle
 
 	c.events <- ImageOutputComplete{turn, filename}
+}
+
+// pause blocks until user resumes or quits, and reports whether they quit.
+func pause(p Params, c distributorChannels, world [][]byte, turn int) bool {
+	c.events <- StateChange{turn, Paused}
+	for {
+		switch <-c.keyPresses {
+		case 's':
+			saveWorld(p, c, world, turn)
+		case 'q':
+			return true
+		case 'p':
+			c.events <- StateChange{turn, Executing}
+			return false
+		}
+	}
 }
 
 // Return a list of alive cells
