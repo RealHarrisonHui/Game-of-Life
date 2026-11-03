@@ -17,15 +17,20 @@ type distributorChannels struct {
 
 // distributor divides the work between workers and interacts with other goroutines.
 func distributor(p Params, c distributorChannels) {
-
-	// Create a 2D slice to store the world.
 	src := newWorld(p)
+	dst := newWorld(p)
 	loadWorld(p, c, src)
 
 	turn := 0
 	c.events <- StateChange{turn, Executing}
 
-	// TODO: Execute all turns of the Game of Life.
+	// Execute all turns of the Game of Life.
+	for turn < p.Turns {
+		updateStrip(src, dst, 0, p.ImageHeight)
+		// src now holds the new generation; the old board gets overwritten next turn.
+		src, dst = dst, src
+		turn++
+	}
 
 	// Report the final state using FinalTurnCompleteEvent.
 	c.events <- FinalTurnComplete{turn, aliveCells(src)}
