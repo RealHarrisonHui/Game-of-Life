@@ -66,6 +66,9 @@ func distributor(p Params, c distributorChannels) {
 	// Report the final state using FinalTurnCompleteEvent.
 	c.events <- FinalTurnComplete{turn, aliveCells(src)}
 
+	// Save the final board as a PGM image.
+	saveWorld(p, c, src, turn)
+
 	// Make sure that the Io has finished any output before exiting.
 	c.ioCommand <- ioCheckIdle
 	<-c.ioIdle
@@ -96,6 +99,24 @@ func loadWorld(p Params, c distributorChannels, world [][]byte) {
 			world[y][x] = <-c.ioInput
 		}
 	}
+}
+
+func saveWorld(p Params, c distributorChannels, world [][]byte, turn int) {
+	filename := fmt.Sprintf("%vx%vx%v", p.ImageWidth, p.ImageHeight, turn)
+	c.ioCommand <- ioOutput
+	c.ioFilename <- filename
+	for y := range world {
+		for x := range world[y] {
+			c.ioOutput <- world[y][x]
+		}
+	}
+
+	// send IO the "are you finished?" command
+	c.ioCommand <- ioCheckIdle
+	// wait for its reply
+	<-c.ioIdle
+
+	c.events <- ImageOutputComplete{turn, filename}
 }
 
 // Return a list of alive cells
