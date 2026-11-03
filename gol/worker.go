@@ -2,6 +2,18 @@ package gol
 
 import "uk.ac.bris.cs/gameoflife/util"
 
+// job tells a worker which board to read and which board to write for one turn.
+type job struct {
+	src, dst [][]byte
+}
+
+// worker owns the rows [startY, endY) and computes them once per job.
+func worker(startY, endY int, jobs <-chan job, results chan<- []util.Cell) {
+	for j := range jobs {
+		results <- updateStrip(j.src, j.dst, startY, endY)
+	}
+}
+
 // updateStrip writes the next state of rows [startY, endY) into dst and returns the cells that changed.
 func updateStrip(src, dst [][]byte, startY, endY int) []util.Cell {
 	var flipped []util.Cell

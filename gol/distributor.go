@@ -24,12 +24,32 @@ func distributor(p Params, c distributorChannels) {
 	turn := 0
 	c.events <- StateChange{turn, Executing}
 
+	// Start one worker per thread, each owning a fixed strip of rows.
+	results := make(chan []util.Cell)
+	jobs := make([]chan job, p.Threads)
+	for i := range jobs {
+		jobs[i] = make(chan job)
+		go worker(i*p.ImageHeight/p.Threads, (i+1)*p.ImageHeight/p.Threads, jobs[i], results)
+	}
+
 	// Execute all turns of the Game of Life.
 	for turn < p.Turns {
-		updateStrip(src, dst, 0, p.ImageHeight)
+		// Give every worker the same two boards for this turn.
+		for _, workerJobs := range jobs {
+			workerJobs <- job{src, dst}
+		}
+		// Wait until every worker has finished its strip.
+		for range jobs {
+			<-results
+		}
 		// src now holds the new generation; the old board gets overwritten next turn.
 		src, dst = dst, src
 		turn++
+	}
+
+	// Closing the job channels ends each worker's range loop.
+	for _, workerJobs := range jobs {
+		close(workerJobs)
 	}
 
 	// Report the final state using FinalTurnCompleteEvent.
@@ -38,6 +58,8 @@ func distributor(p Params, c distributorChannels) {
 	// Make sure that the Io has finished any output before exiting.
 	c.ioCommand <- ioCheckIdle
 	<-c.ioIdle
+
+	close(c.ioCommand)
 
 	c.events <- StateChange{turn, Quitting}
 
