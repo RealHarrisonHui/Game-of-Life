@@ -62,13 +62,16 @@ turns:
 		for _, workerJobs := range jobs {
 			workerJobs <- job{src, dst}
 		}
-		// Wait until every worker has finished its strip.
+		// Wait until every worker has finished its strip, and pass on its flips.
 		for range jobs {
-			<-results
+			if flipped := <-results; len(flipped) > 0 {
+				c.events <- CellsFlipped{turn, flipped}
+			}
 		}
 		// src now holds the new generation; the old board gets overwritten next turn.
 		src, dst = dst, src
 		turn++
+		c.events <- TurnComplete{turn}
 	}
 
 	// Closing the job channels ends each worker's range loop.
@@ -111,6 +114,11 @@ func loadWorld(p Params, c distributorChannels, world [][]byte) {
 		for x := range world[y] {
 			world[y][x] = <-c.ioInput
 		}
+	}
+
+	// Tell the GUI which cells start alive, before StateChange Executing is sent.
+	if alive := aliveCells(world); len(alive) > 0 {
+		c.events <- CellsFlipped{0, alive}
 	}
 }
 
