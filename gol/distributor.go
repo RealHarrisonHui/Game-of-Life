@@ -168,6 +168,3 @@ func aliveCells(world [][]byte) []util.Cell {
 	}
 	return alive
 }
-
-// second test
-// 2nd test
