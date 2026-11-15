@@ -38,3 +38,19 @@ func BenchmarkGol(b *testing.B) {
 		}
 	}
 }
+
+// BenchmarkIO times a game with no turns: just loading the image and saving the final board.
+func BenchmarkIO(b *testing.B) {
+	log.SetOutput(io.Discard)
+	for _, size := range []int{16, 64, 256, 512} {
+		p := gol.Params{Turns: 0, Threads: 1, ImageWidth: size, ImageHeight: size}
+		b.Run(fmt.Sprintf("size=%d", size), func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				events := make(chan gol.Event)
+				go gol.Run(p, events, nil)
+				for range events {
+				}
+			}
+		})
+	}
+}
