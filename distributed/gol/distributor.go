@@ -2,8 +2,9 @@ package gol
 
 import (
 	"fmt"
-	"time"
+	"net/rpc"
 
+	"uk.ac.bris.cs/gameoflife/stubs"
 	"uk.ac.bris.cs/gameoflife/util"
 )
 
@@ -17,81 +18,37 @@ type distributorChannels struct {
 	keyPresses <-chan rune
 }
 
-// distributor divides the work between workers and interacts with other goroutines.
+// distributor loads the world, asks the broker to evolve it, and reports and saves the result.
 func distributor(p Params, c distributorChannels) {
 	src := newWorld(p)
-	dst := newWorld(p)
 	loadWorld(p, c, src)
 
 	turn := 0
 	c.events <- StateChange{turn, Executing}
 
-	// Start one worker per thread, each owning a fixed strip of rows.
-	results := make(chan []util.Cell)
-	jobs := make([]chan job, p.Threads)
-	for i := range jobs {
-		jobs[i] = make(chan job)
-		go worker(i*p.ImageHeight/p.Threads, (i+1)*p.ImageHeight/p.Threads, jobs[i], results)
+	// Connect to server
+	client, err := rpc.Dial("tcp", "localhost:8080")
+	util.Check(err)
+	defer client.Close()
+
+	req := stubs.RunRequest{
+		World: src,
+		Turns: p.Turns,
 	}
+	res := stubs.RunResponse{}
 
-	// Report the alive count every 2 seconds, but only between turns.
-	ticker := time.NewTicker(2 * time.Second)
-	defer ticker.Stop()
-
-	// Execute all turns of the Game of Life.
-turns:
-	for turn < p.Turns {
-		select {
-		case <-ticker.C:
-			c.events <- AliveCellsCount{turn, len(aliveCells(src))}
-		case key := <-c.keyPresses:
-			switch key {
-			case 's':
-				saveWorld(p, c, src, turn)
-			case 'q':
-				break turns
-			case 'p':
-				if quit := pause(p, c, src, turn); quit {
-					break turns
-				}
-			}
-		default:
-		}
-
-		// Give every worker the same two boards for this turn.
-		for _, workerJobs := range jobs {
-			workerJobs <- job{src, dst}
-		}
-		// Wait until every worker has finished its strip, and pass on its flips.
-		for range jobs {
-			if flipped := <-results; len(flipped) > 0 {
-				c.events <- CellsFlipped{turn, flipped}
-			}
-		}
-		// src now holds the new generation; the old board gets overwritten next turn.
-		src, dst = dst, src
-		turn++
-		c.events <- TurnComplete{turn}
-	}
-
-	// Closing the job channels ends each worker's range loop.
-	for _, workerJobs := range jobs {
-		close(workerJobs)
-	}
+	err = client.Call(stubs.Run, req, &res)
+	util.Check(err)
 
 	// Report the final state using FinalTurnCompleteEvent.
-	c.events <- FinalTurnComplete{turn, aliveCells(src)}
+	c.events <- FinalTurnComplete{res.Turn, aliveCells(res.World)}
 
 	// Save the final board as a PGM image.
-	saveWorld(p, c, src, turn)
-
-	// Make sure that the Io has finished any output before exiting.
-	c.ioCommand <- ioCheckIdle
-	<-c.ioIdle
+	saveWorld(p, c, res.World, res.Turn)
 
 	close(c.ioCommand)
 
-	c.events <- StateChange{turn, Quitting}
+	c.events <- StateChange{res.Turn, Quitting}
 
 	// Close the channel to stop the SDL goroutine gracefully. Removing may cause deadlock.
 	close(c.events)

@@ -1,22 +1,16 @@
-package gol
+package main
 
-import "uk.ac.bris.cs/gameoflife/util"
-
-// job tells a worker which board to read and which board to write for one turn.
-type job struct {
-	src, dst [][]byte
-}
-
-// worker owns the rows [startY, endY) and computes them once per job.
-func worker(startY, endY int, jobs <-chan job, results chan<- []util.Cell) {
-	for j := range jobs {
-		results <- updateStrip(j.src, j.dst, startY, endY)
+// newWorld allocates an empty board of the given size.
+func newWorld(height, width int) [][]byte {
+	world := make([][]byte, height)
+	for y := range world {
+		world[y] = make([]byte, width)
 	}
+	return world
 }
 
-// updateStrip writes the next state of rows [startY, endY) into dst and returns the cells that changed.
-func updateStrip(src, dst [][]byte, startY, endY int) []util.Cell {
-	var flipped []util.Cell
+// updateStrip writes the next state of rows [startY, endY) into dst.
+func updateStrip(src, dst [][]byte, startY, endY int) {
 	for y := startY; y < endY; y++ {
 		for x := range src[y] {
 			neighbours := countNeighbours(src, x, y)
@@ -25,12 +19,8 @@ func updateStrip(src, dst [][]byte, startY, endY int) []util.Cell {
 				next = 255
 			}
 			dst[y][x] = next
-			if next != src[y][x] {
-				flipped = append(flipped, util.Cell{X: x, Y: y})
-			}
 		}
 	}
-	return flipped
 }
 
 // countNeighbours counts the live cells around (x, y), wrapping at the board edges.
