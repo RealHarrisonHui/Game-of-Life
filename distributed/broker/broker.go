@@ -35,11 +35,14 @@ func (b *Broker) Run(req stubs.RunRequest, res *stubs.RunResponse) error {
 	board := req.World
 	turn := 0
 
-	// Claim the broker for this run, or refuse if another run is in progress.
+	// Claim the broker for this run. If an old run is still going (its controller quit
+	// or crashed, or is still winding down after q), stop it and wait until it has finished.
+	// This is how a new controller takes over.
 	b.mu.Lock()
-	if b.running {
-		b.mu.Unlock()
-		return errors.New("broker is already running a world")
+	for b.running {
+		b.stop = true
+		b.cond.Broadcast() // wake the old run if it is paused, so it can see stop
+		b.cond.Wait()      // release() broadcasts when the old run has finished
 	}
 	b.running = true
 	b.stop = false
@@ -126,6 +129,7 @@ func (b *Broker) release() {
 	b.running = false
 	b.paused = false
 	b.stop = false
+	b.cond.Broadcast() // wake a new run waiting to take over
 	b.mu.Unlock()
 }
 
