@@ -81,7 +81,7 @@ func main() {
 
 }
 
-// publish records the latest completed generation and its turn number.
+// update *Broker to the latest completed generation and its turn number.
 func (b *Broker) publish(board [][]byte, turn int) {
 	b.mu.Lock()
 	b.board = board

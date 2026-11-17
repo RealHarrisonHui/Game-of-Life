@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"net/rpc"
+	"time"
 
 	"uk.ac.bris.cs/gameoflife/stubs"
 	"uk.ac.bris.cs/gameoflife/util"
@@ -29,6 +30,9 @@ func distributor(p Params, c distributorChannels) {
 	turn := 0
 	c.events <- StateChange{turn, Executing}
 
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+
 	// Connect to server
 	client, err := rpc.Dial("tcp", *brokerAddr)
 	util.Check(err)
@@ -40,8 +44,26 @@ func distributor(p Params, c distributorChannels) {
 	}
 	res := stubs.RunResponse{}
 
-	err = client.Call(stubs.Run, req, &res)
-	util.Check(err)
+	// Start the Run call in a go routine
+	call := client.Go(stubs.Run, req, &res, nil)
+
+turns:
+	for {
+		select {
+		case <-call.Done:
+			util.Check(call.Error)
+			break turns
+
+		case <-ticker.C:
+			countsReq := stubs.CountsRequest{}
+			countsRes := stubs.CountsResponse{}
+
+			err := client.Call(stubs.Counts, countsReq, &countsRes)
+			util.Check(err)
+
+			c.events <- AliveCellsCount{countsRes.Turn, countsRes.Count}
+		}
+	}
 
 	// Report the final state using FinalTurnCompleteEvent.
 	c.events <- FinalTurnComplete{res.Turn, aliveCells(res.World)}
