@@ -47,6 +47,9 @@ func distributor(p Params, c distributorChannels) {
 	// Start the Run call in a go routine
 	call := client.Go(stubs.Run, req, &res, nil)
 
+	paused := false // whether this controller has paused the broker
+	kill := false   // whether to shut the broker down after the run ends
+
 turns:
 	for {
 		select {
@@ -55,6 +58,11 @@ turns:
 			break turns
 
 		case <-ticker.C:
+			// No count reports while paused: nothing is changing.
+			if paused {
+				continue
+			}
+
 			countsReq := stubs.CountsRequest{}
 			countsRes := stubs.CountsResponse{}
 
@@ -62,6 +70,53 @@ turns:
 			util.Check(err)
 
 			c.events <- AliveCellsCount{countsRes.Turn, countsRes.Count}
+
+		case key := <-c.keyPresses:
+			switch key {
+			case 's':
+				// Fetch the current board and save it; the run carries on.
+				snapshot := stubs.SnapshotResponse{}
+				err := client.Call(stubs.Snapshot, stubs.Empty{}, &snapshot)
+				util.Check(err)
+				saveWorld(p, c, snapshot.World, snapshot.Turn)
+
+			case 'p':
+				// Ask for the opposite of the current state.
+				paused = !paused
+				reply := stubs.TurnResponse{}
+				err := client.Call(stubs.Pause, stubs.PauseRequest{Paused: paused}, &reply)
+				util.Check(err)
+
+				if paused {
+					c.events <- StateChange{reply.Turn, Paused}
+				} else {
+					fmt.Println("Continuing")
+					c.events <- StateChange{reply.Turn, Executing}
+				}
+
+			case 'q', 'k':
+				if key == 'k' {
+					kill = true
+				}
+
+				// Ask the broker to end the run early, then wait for Run to reply with the board.
+				reply := stubs.TurnResponse{}
+				err := client.Call(stubs.Stop, stubs.Empty{}, &reply)
+				util.Check(err)
+
+				<-call.Done
+				util.Check(call.Error)
+				break turns
+			}
+		}
+	}
+
+	// For k: the Run reply has arrived, so the broker can now shut down.
+	if kill {
+		reply := stubs.TurnResponse{}
+		err := client.Call(stubs.Kill, stubs.Empty{}, &reply)
+		if err != nil {
+			fmt.Println("Error shutting down the broker:", err)
 		}
 	}
 
@@ -120,22 +175,6 @@ func saveWorld(p Params, c distributorChannels, world [][]byte, turn int) {
 	<-c.ioIdle
 
 	c.events <- ImageOutputComplete{turn, filename}
-}
-
-// pause blocks until user resumes or quits, and reports whether they quit.
-func pause(p Params, c distributorChannels, world [][]byte, turn int) bool {
-	c.events <- StateChange{turn, Paused}
-	for {
-		switch <-c.keyPresses {
-		case 's':
-			saveWorld(p, c, world, turn)
-		case 'q':
-			return true
-		case 'p':
-			c.events <- StateChange{turn, Executing}
-			return false
-		}
-	}
 }
 
 // Return a list of alive cells

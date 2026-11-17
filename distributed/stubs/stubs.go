@@ -26,3 +26,28 @@ type CountsResponse struct {
 	Turn  int
 	Count int
 }
+
+// Names of the broker's key-press methods.
+var Snapshot = "Broker.Snapshot"
+var Pause = "Broker.Pause"
+var Stop = "Broker.Stop"
+var Kill = "Broker.Kill"
+
+// Empty is the request for methods that need no input.
+type Empty struct{}
+
+// SnapshotResponse is the board and the turn it belongs to, for the s key.
+type SnapshotResponse struct {
+	World [][]byte
+	Turn  int
+}
+
+// PauseRequest carries the state the controller wants: true to pause, false to resume.
+type PauseRequest struct {
+	Paused bool
+}
+
+// TurnResponse is the number of completed turns at the moment the broker handled the call.
+type TurnResponse struct {
+	Turn int
+}
