@@ -1,12 +1,15 @@
 package gol
 
 import (
+	"flag"
 	"fmt"
 	"net/rpc"
 
 	"uk.ac.bris.cs/gameoflife/stubs"
 	"uk.ac.bris.cs/gameoflife/util"
 )
+
+var brokerAddr = flag.String("broker", "127.0.0.1:8080", "address of the broker, as host:port")
 
 type distributorChannels struct {
 	events     chan<- Event
@@ -27,7 +30,7 @@ func distributor(p Params, c distributorChannels) {
 	c.events <- StateChange{turn, Executing}
 
 	// Connect to server
-	client, err := rpc.Dial("tcp", "localhost:8080")
+	client, err := rpc.Dial("tcp", *brokerAddr)
 	util.Check(err)
 	defer client.Close()
 

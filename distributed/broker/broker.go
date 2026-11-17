@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"net"
 	"net/rpc"
@@ -27,17 +28,24 @@ func (b *Broker) Run(req stubs.RunRequest, res *stubs.RunResponse) error {
 }
 
 func main() {
-	broker := new(Broker)
-	rpc.Register(broker)
+	port := flag.String("port", "8080", "port to listen on")
+	flag.Parse()
 
-	listener, err := net.Listen("tcp", ":8080")
+	broker := new(Broker)
+	err := rpc.Register(broker)
+	if err != nil {
+		fmt.Println("Error registering broker:", err)
+		return
+	}
+
+	listener, err := net.Listen("tcp", ":"+*port)
 	if err != nil {
 		fmt.Println("Error listening:", err)
 		return
 	}
 	defer listener.Close()
 
-	fmt.Println("Server is listening on port 8080...")
+	fmt.Println("Server is listening on port", *port)
 	rpc.Accept(listener)
 
 }
