@@ -14,3 +14,15 @@ type RunResponse struct {
 	World [][]byte
 	Turn  int
 }
+
+// Counts reports the alive cell count.
+var Counts = "Broker.Counts"
+
+// CountsRequest is what the controller sends every 2 seconds, the broker needs no input to answer.
+type CountsRequest struct{}
+
+// CountsResponse is the number of completed turns and the alive cells after that turn.
+type CountsResponse struct {
+	Turn  int
+	Count int
+}
