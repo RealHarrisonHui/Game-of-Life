@@ -1,0 +1,65 @@
+[1] This is my Game of Life coursework in Go. Here's the README and the step guide.
+What do I need to do for step 1?
+<pasted README and guide>
+
+[2] Explain what the distributor function does in the skeleton.
+
+[3] What's the difference between ioInput and ioOutput?
+
+[4] Give me the code for step 1: read the image, run the turns, send FinalTurnComplete.
+
+[5] What does this line do: world[y] = make([]byte, width)
+
+[6] My test fails, here's the output. What's wrong?
+<pasted failing TestGol output>
+
+[7] [Changed the wrap-around like it said, tests pass.]
+Explain the wrap-around part so I understand it.
+
+[8] Now step 2. How do I split the work between threads? Give me the code.
+
+[9] What is a WaitGroup and why do I need it here?
+
+[10] Test fails for 16x16 with 3 threads, some rows are wrong.
+<pasted output>
+
+[11] [The last strip was missing rows. Fixed with the AI's code.]
+Does my code have a race condition? go test -race passes.
+
+[12] Step 3 code please. It needs to send AliveCellsCount every 2 seconds.
+
+[13] What is time.NewTicker and what does defer ticker.Stop() do?
+
+[14] -race says there's a data race in my ticker code.
+<pasted race report>
+
+[15] [Moved the ticker into the distributor's select like suggested. Race gone.]
+
+[16] Code for saving the final board as a PGM.
+
+[17] What does "%vx%vx%v" mean in Sprintf?
+
+[18] Step 5: s, q and p keys. Give me the code.
+
+[19] What is a rune?
+
+[20] TestKeyboard fails, here's the error.
+<pasted output>
+
+[21] Step 6 code for CellFlipped and TurnComplete.
+
+[22] [All tests pass, including go test ./tests -race.]
+Is my parallel part complete for all the success criteria?
+
+[23] How do I write a benchmark for this in Go?
+
+[24] Give me a benchmark that runs 512x512 for 1 to 16 threads.
+
+[25] Here are my results. What graph should I make and what does it show?
+<pasted numbers>
+
+[26] Why does it stop getting faster after 8 threads?
+
+[27] What questions might they ask me in the viva about the parallel part?
+
+[28] Explain my worker code line by line so I can explain it in the viva.

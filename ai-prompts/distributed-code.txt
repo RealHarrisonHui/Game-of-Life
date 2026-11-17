@@ -1,0 +1,65 @@
+[1] I've done the parallel part. Now the distributed part, here's the guide. What do
+I need to build?
+<pasted guide>
+
+[2] Should I copy my parallel code into a new folder for this?
+
+[3] What is net/rpc and how does a client call a server?
+
+[4] Give me stubs.go with the request and response for running the game.
+
+[5] Give me the broker code that receives the board and runs all the turns.
+
+[6] Why is the response a pointer?
+
+[7] What should distributor.go look like now that it calls the broker?
+
+[8] I get "connection refused", here's the error.
+<pasted error>
+
+[9] [Broker wasn't running. Started it first, tests pass locally.]
+
+[10] Step 2 code. Controller has to ask the broker for alive cells every 2 seconds.
+
+[11] Why do I need a mutex in the broker now?
+
+[12] Run blocks so my ticker never fires. How do I fix it?
+
+[13] [Used client.Go like it suggested. Alive count test passes.]
+What is the difference between client.Call and client.Go?
+
+[14] Code for saving the PGM in the distributed version.
+
+[15] Step 4 code for s, q, p and k.
+
+[16] Why do we copy the board before sending it back for s?
+
+[17] When I press q the broker also stops, but it should keep running. Fix?
+
+[18] [Fixed. k shuts down controller and broker.]
+
+[19] How do I make the broker split each turn across several workers?
+
+[20] Give me the worker code and the changes to broker.go.
+
+[21] What are the extra rows above and below each strip for?
+
+[22] How do I run the workers on AWS EC2? Step by step please.
+
+[23] Controller can't connect to the broker on EC2, it just hangs.
+<pasted output>
+
+[24] [Opened the port in the security group. Works with 1 broker + 3 workers.]
+Does k also need to shut down the workers?
+
+[25] Give me a simple way to time 1, 2, 4 and 8 workers for the report.
+
+[26] Here are my times. Why is 8 workers not 8 times faster?
+<pasted numbers>
+
+[27] Is my distributed part complete for the 65% band?
+
+[28] What will they ask me in the viva about the broker and workers?
+
+[29] Explain how a turn goes from the controller, through the broker, to the workers
+and back, so I can say it in the viva.
