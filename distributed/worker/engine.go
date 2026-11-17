@@ -1,42 +1,30 @@
 package main
 
-// newWorld allocates an empty board of the given size.
-func newWorld(height, width int) [][]byte {
-	world := make([][]byte, height)
-	for y := range world {
-		world[y] = make([]byte, width)
-	}
-	return world
-}
-
-// updateStrip writes the next state of rows [startY, endY) into dst.
-func updateStrip(src, dst [][]byte, startY, endY int) {
-	for y := startY; y < endY; y++ {
-		for x := range src[y] {
-			neighbours := countNeighbours(src, x, y)
-			next := byte(0)
-			if neighbours == 3 || (neighbours == 2 && src[y][x] == 255) {
-				next = 255
+// evolveStrip returns the next state of one strip of the board.
+// rows holds the strip with one halo row above it and one below it,
+// so the strip itself is rows[1] up to rows[len(rows)-2].
+func evolveStrip(rows [][]byte) [][]byte {
+	next := make([][]byte, len(rows)-2)
+	for y := 1; y < len(rows)-1; y++ {
+		next[y-1] = make([]byte, len(rows[y]))
+		for x := range rows[y] {
+			neighbours := countNeighbours(rows, x, y)
+			if neighbours == 3 || (neighbours == 2 && rows[y][x] == 255) {
+				next[y-1][x] = 255
 			}
-			dst[y][x] = next
 		}
 	}
+	return next
 }
 
-// countNeighbours counts the live cells around (x, y), wrapping at the board edges.
-func countNeighbours(world [][]byte, x, y int) int {
-	height, width := len(world), len(world[0])
+// countNeighbours counts the live cells around (x, y).
+// Columns wrap at the board edges. Rows do not: the broker has already put
+// the correct rows above and below the strip, as the halo rows.
+func countNeighbours(rows [][]byte, x, y int) int {
+	width := len(rows[y])
 	up, down := y-1, y+1
 	left, right := x-1, x+1
 
-	// Wrap around: the row above the top row is the bottom row.
-	if up < 0 {
-		up = height - 1
-	}
-	// Wrap around: the row below the bottom row is the top row.
-	if down == height {
-		down = 0
-	}
 	// Wrap around: the column left of the first column is the last column.
 	if left < 0 {
 		left = width - 1
@@ -51,7 +39,7 @@ func countNeighbours(world [][]byte, x, y int) int {
 	for _, row := range [3]int{up, y, down} {
 		for _, col := range [3]int{left, x, right} {
 			// Count live neighbour cells, excluding centre (x, y).
-			if world[row][col] == 255 && !(row == y && col == x) {
+			if rows[row][col] == 255 && !(row == y && col == x) {
 				count++
 			}
 		}

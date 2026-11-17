@@ -51,3 +51,19 @@ type PauseRequest struct {
 type TurnResponse struct {
 	Turn int
 }
+
+// Names of the worker's methods, called by the broker.
+var Evolve = "Worker.Evolve"
+var KillWorker = "Worker.Kill"
+
+// EvolveRequest is one strip of the board for a worker to evolve by one turn.
+// Rows is the strip with one extra row above it and one below it (the halo rows),
+// which the worker needs to count neighbours for the strip's first and last rows.
+type EvolveRequest struct {
+	Rows [][]byte
+}
+
+// EvolveResponse is the next state of the strip, without the halo rows.
+type EvolveResponse struct {
+	Rows [][]byte
+}
