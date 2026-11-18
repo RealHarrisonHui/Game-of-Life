@@ -1,0 +1,36 @@
+goos: linux
+goarch: amd64
+pkg: uk.ac.bris.cs/gameoflife
+cpu: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S          
+BenchmarkFlipBuffer/buffer=1/threads=1-32         	       1	8133387163 ns/op	   8133385 ns/turn
+BenchmarkFlipBuffer/buffer=1/threads=1-32         	       1	8188551854 ns/op	   8188549 ns/turn
+BenchmarkFlipBuffer/buffer=1/threads=1-32         	       1	8094925777 ns/op	   8094923 ns/turn
+BenchmarkFlipBuffer/buffer=1/threads=16-32        	       1	5972253268 ns/op	   5972251 ns/turn
+BenchmarkFlipBuffer/buffer=1/threads=16-32        	       1	5808885221 ns/op	   5808882 ns/turn
+BenchmarkFlipBuffer/buffer=1/threads=16-32        	       1	5997418603 ns/op	   5997416 ns/turn
+BenchmarkFlipBuffer/buffer=16/threads=1-32        	       1	6978500689 ns/op	   6978498 ns/turn
+BenchmarkFlipBuffer/buffer=16/threads=1-32        	       1	6835999211 ns/op	   6835996 ns/turn
+BenchmarkFlipBuffer/buffer=16/threads=1-32        	       1	6798962664 ns/op	   6798960 ns/turn
+BenchmarkFlipBuffer/buffer=16/threads=16-32       	       1	5102633589 ns/op	   5102630 ns/turn
+BenchmarkFlipBuffer/buffer=16/threads=16-32       	       1	5336500101 ns/op	   5336496 ns/turn
+BenchmarkFlipBuffer/buffer=16/threads=16-32       	       1	5152449412 ns/op	   5152445 ns/turn
+BenchmarkFlipBuffer/buffer=256/threads=1-32       	       1	5978542514 ns/op	   5978540 ns/turn
+BenchmarkFlipBuffer/buffer=256/threads=1-32       	       1	5870457216 ns/op	   5870454 ns/turn
+BenchmarkFlipBuffer/buffer=256/threads=1-32       	       1	5853027935 ns/op	   5853025 ns/turn
+BenchmarkFlipBuffer/buffer=256/threads=16-32      	       1	3860972090 ns/op	   3860969 ns/turn
+BenchmarkFlipBuffer/buffer=256/threads=16-32      	       1	3880476219 ns/op	   3880472 ns/turn
+BenchmarkFlipBuffer/buffer=256/threads=16-32      	       1	3845315881 ns/op	   3845313 ns/turn
+BenchmarkFlipBuffer/buffer=4096/threads=1-32      	       1	5864666049 ns/op	   5864664 ns/turn
+BenchmarkFlipBuffer/buffer=4096/threads=1-32      	       1	5844324213 ns/op	   5844321 ns/turn
+BenchmarkFlipBuffer/buffer=4096/threads=1-32      	       1	6356083451 ns/op	   6356080 ns/turn
+BenchmarkFlipBuffer/buffer=4096/threads=16-32     	       1	3171983310 ns/op	   3171980 ns/turn
+BenchmarkFlipBuffer/buffer=4096/threads=16-32     	       1	3187961400 ns/op	   3187958 ns/turn
+BenchmarkFlipBuffer/buffer=4096/threads=16-32     	       1	3498940327 ns/op	   3498937 ns/turn
+BenchmarkFlipBuffer/buffer=65536/threads=1-32     	       1	7307554688 ns/op	   7307551 ns/turn
+BenchmarkFlipBuffer/buffer=65536/threads=1-32     	       1	7113040031 ns/op	   7113037 ns/turn
+BenchmarkFlipBuffer/buffer=65536/threads=1-32     	       1	6891756549 ns/op	   6891753 ns/turn
+BenchmarkFlipBuffer/buffer=65536/threads=16-32    	       1	3279530841 ns/op	   3279528 ns/turn
+BenchmarkFlipBuffer/buffer=65536/threads=16-32    	       1	3341010021 ns/op	   3341006 ns/turn
+BenchmarkFlipBuffer/buffer=65536/threads=16-32    	       1	3373045185 ns/op	   3373042 ns/turn
+PASS
+ok  	uk.ac.bris.cs/gameoflife	166.983s
