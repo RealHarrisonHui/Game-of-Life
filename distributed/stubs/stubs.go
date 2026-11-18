@@ -1,11 +1,15 @@
 package stubs
 
-// Run is the name of the broker's RPC method that evolves a world for a number of turns.
+// Start hands the broker a world and starts evolving it in the background.
+// It replies once the broker holds the new world at turn 0, so every call made after it applies to this run.
+var Start = "Broker.Start"
+
+// Run waits for the run that Start began to finish, and returns its final world.
 var Run = "Broker.Run"
 
-// RunRequest is what the controller sends: the starting world and how many TOTAL turns to evolve it.
+// StartRequest is what the controller sends: the starting world and how many TOTAL turns to evolve it.
 // Threads is how many goroutines each worker should use for its strip.
-type RunRequest struct {
+type StartRequest struct {
 	World   [][]byte
 	Turns   int
 	Threads int

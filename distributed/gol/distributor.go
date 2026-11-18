@@ -27,26 +27,31 @@ func distributor(p Params, c distributorChannels) {
 	src := newWorld(p)
 	loadWorld(p, c, src)
 
-	turn := 0
-	c.events <- StateChange{turn, Executing}
-
-	ticker := time.NewTicker(2 * time.Second)
-	defer ticker.Stop()
-
 	// Connect to server
 	client, err := rpc.Dial("tcp", *brokerAddr)
 	util.Check(err)
 	defer client.Close()
 
-	req := stubs.RunRequest{
+	req := stubs.StartRequest{
 		World:   src,
 		Turns:   p.Turns,
 		Threads: p.Threads,
 	}
-	res := stubs.RunResponse{}
 
-	// Start the Run call in a go routine
-	call := client.Go(stubs.Run, req, &res, nil)
+	// Hand the world to the broker and wait until it has started this run.
+	// Only then are we executing, and only then may key presses reach the broker,
+	// so they always see this run's turn, never the previous run's.
+	err = client.Call(stubs.Start, req, &stubs.Empty{})
+	util.Check(err)
+
+	c.events <- StateChange{0, Executing}
+
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+
+	// Wait for the run to finish in the background, so we can handle keys and the ticker meanwhile.
+	res := stubs.RunResponse{}
+	call := client.Go(stubs.Run, stubs.Empty{}, &res, nil)
 
 	paused := false // whether this controller has paused the broker
 	kill := false   // whether to shut the broker down after the run ends

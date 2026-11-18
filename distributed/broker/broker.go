@@ -25,15 +25,25 @@ type Broker struct {
 
 	// Connections to the workers. Set once in main before serving, never changed afterwards.
 	workers []*rpc.Client
+
+	// Where the current run sends its result when it finishes. Run waits on it.
+	done chan result
 }
 
-func (b *Broker) Run(req stubs.RunRequest, res *stubs.RunResponse) error {
+// result is what a finished run hands to Run: the final board and turn, or the error that ended it.
+type result struct {
+	world [][]byte
+	turn  int
+	err   error
+}
+
+// Start claims the broker for a new run and starts evolving the world in the background.
+// It replies only once the broker holds the new world at turn 0. Without this, a key press
+// sent straight after the world could reach the broker first and see the previous run's turn.
+func (b *Broker) Start(req stubs.StartRequest, res *stubs.Empty) error {
 	if len(req.World) == 0 {
 		return errors.New("the world has no rows")
 	}
-
-	board := req.World
-	turn := 0
 
 	// Claim the broker for this run. If an old run is still going (its controller quit
 	// or crashed, or is still winding down after q), stop it and wait until it has finished.
@@ -46,11 +56,40 @@ func (b *Broker) Run(req stubs.RunRequest, res *stubs.RunResponse) error {
 	}
 	b.running = true
 	b.stop = false
-	b.board = board
-	b.turn = turn
+	b.board = req.World
+	b.turn = 0
+	done := make(chan result, 1) // room for one result, so the run never waits for Run
+	b.done = done
 	b.mu.Unlock()
 
-	for turn < req.Turns {
+	go func() {
+		world, turn, err := b.run(req.World, req.Turns, req.Threads)
+		done <- result{world, turn, err}
+	}()
+	return nil
+}
+
+// Run waits for the run that Start began to finish, and returns its final board and turn.
+func (b *Broker) Run(req stubs.Empty, res *stubs.RunResponse) error {
+	b.mu.Lock()
+	done := b.done
+	b.mu.Unlock()
+
+	if done == nil {
+		return errors.New("no run has been started")
+	}
+
+	r := <-done
+	res.World = r.world
+	res.Turn = r.turn
+	return r.err
+}
+
+// run evolves board until it reaches turns, or until it is stopped, and returns the last board and turn.
+func (b *Broker) run(board [][]byte, turns, threads int) ([][]byte, int, error) {
+	turn := 0
+
+	for turn < turns {
 		// Wait here while paused, then check whether we were asked to stop.
 		b.mu.Lock()
 		for b.paused && !b.stop {
@@ -64,11 +103,11 @@ func (b *Broker) Run(req stubs.RunRequest, res *stubs.RunResponse) error {
 		}
 
 		// The workers compute the next board between them.
-		next, err := b.evolve(board, req.Threads)
+		next, err := b.evolve(board, threads)
 		if err != nil {
 			// A worker failed, so the run cannot continue. Tell the controller why.
 			b.release()
-			return err
+			return board, turn, err
 		}
 		board = next
 		turn++
@@ -78,10 +117,7 @@ func (b *Broker) Run(req stubs.RunRequest, res *stubs.RunResponse) error {
 	}
 
 	b.release()
-
-	res.Turn = turn
-	res.World = board
-	return nil
+	return board, turn, nil
 }
 
 // evolve asks the workers for the next state of the board, one strip each, and joins their replies.
