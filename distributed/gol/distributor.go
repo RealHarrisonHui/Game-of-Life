@@ -58,8 +58,15 @@ func distributor(p Params, c distributorChannels) {
 
 turns:
 	for {
+		// While paused, leave a finished run's reply waiting, so we do not quit until unpaused.
+		// Over a slow network the run can finish before the pause even reaches the broker.
+		done := call.Done
+		if paused {
+			done = nil
+		}
+
 		select {
-		case <-call.Done:
+		case <-done:
 			util.Check(call.Error)
 			break turns
 

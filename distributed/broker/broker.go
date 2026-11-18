@@ -56,6 +56,7 @@ func (b *Broker) Start(req stubs.StartRequest, res *stubs.Empty) error {
 	}
 	b.running = true
 	b.stop = false
+	b.paused = false
 	b.board = req.World
 	b.turn = 0
 	done := make(chan result, 1) // room for one result, so the run never waits for Run
@@ -279,7 +280,11 @@ func (b *Broker) Snapshot(req stubs.Empty, res *stubs.SnapshotResponse) error {
 // Pause sets whether the run is paused and returns the number of completed turns.
 func (b *Broker) Pause(req stubs.PauseRequest, res *stubs.TurnResponse) error {
 	b.mu.Lock()
-	b.paused = req.Paused
+	// Only a run can be paused. A pause that arrives after the run has finished must not
+	// stay set, or the next run would start paused.
+	if b.running {
+		b.paused = req.Paused
+	}
 	turn := b.turn
 	b.cond.Broadcast()
 	b.mu.Unlock()
