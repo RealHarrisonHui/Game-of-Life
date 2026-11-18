@@ -44,3 +44,6 @@ your-time\.txt
 
 .DS_Store
 bench/
+
+*.sh
+*.py
