@@ -39,8 +39,9 @@ func distributor(p Params, c distributorChannels) {
 	defer client.Close()
 
 	req := stubs.RunRequest{
-		World: src,
-		Turns: p.Turns,
+		World:   src,
+		Turns:   p.Turns,
+		Threads: p.Threads,
 	}
 	res := stubs.RunResponse{}
 

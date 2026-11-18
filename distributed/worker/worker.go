@@ -24,7 +24,12 @@ func (w *Worker) Evolve(req stubs.EvolveRequest, res *stubs.EvolveResponse) erro
 	if len(req.Rows) < 3 {
 		return errors.New("a strip needs at least one row and its two halo rows")
 	}
-	res.Rows = evolveStrip(req.Rows)
+	// A request that never set Threads arrives as 0, so use at least one goroutine.
+	threads := req.Threads
+	if threads < 1 {
+		threads = 1
+	}
+	res.Rows = evolveStrip(req.Rows, threads)
 	return nil
 }
 

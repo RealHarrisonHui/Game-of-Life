@@ -64,7 +64,7 @@ func (b *Broker) Run(req stubs.RunRequest, res *stubs.RunResponse) error {
 		}
 
 		// The workers compute the next board between them.
-		next, err := b.evolve(board)
+		next, err := b.evolve(board, req.Threads)
 		if err != nil {
 			// A worker failed, so the run cannot continue. Tell the controller why.
 			b.release()
@@ -85,7 +85,8 @@ func (b *Broker) Run(req stubs.RunRequest, res *stubs.RunResponse) error {
 }
 
 // evolve asks the workers for the next state of the board, one strip each, and joins their replies.
-func (b *Broker) evolve(board [][]byte) ([][]byte, error) {
+// threads is passed on to every worker, which splits its strip across that many goroutines.
+func (b *Broker) evolve(board [][]byte, threads int) ([][]byte, error) {
 	height := len(board)
 
 	// One strip per worker, but never more strips than there are rows.
@@ -106,7 +107,7 @@ func (b *Broker) evolve(board [][]byte) ([][]byte, error) {
 
 		// Go does not wait for the reply, so all the workers compute at the same time.
 		// Each call gets a new response, so a reply never overwrites rows of an earlier board.
-		calls[i] = b.workers[i].Go(stubs.Evolve, stubs.EvolveRequest{Rows: rows}, new(stubs.EvolveResponse), nil)
+		calls[i] = b.workers[i].Go(stubs.Evolve, stubs.EvolveRequest{Rows: rows, Threads: threads}, new(stubs.EvolveResponse), nil)
 	}
 
 	// Wait for every worker, and join the strips in order to form the next board.

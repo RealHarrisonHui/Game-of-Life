@@ -4,9 +4,11 @@ package stubs
 var Run = "Broker.Run"
 
 // RunRequest is what the controller sends: the starting world and how many TOTAL turns to evolve it.
+// Threads is how many goroutines each worker should use for its strip.
 type RunRequest struct {
-	World [][]byte
-	Turns int
+	World   [][]byte
+	Turns   int
+	Threads int
 }
 
 // RunResponse is what the broker sends back: the world after the last turn and that turn's number.
@@ -59,8 +61,10 @@ var KillWorker = "Worker.Kill"
 // EvolveRequest is one strip of the board for a worker to evolve by one turn.
 // Rows is the strip with one extra row above it and one below it (the halo rows),
 // which the worker needs to count neighbours for the strip's first and last rows.
+// Threads is how many goroutines the worker splits the strip across.
 type EvolveRequest struct {
-	Rows [][]byte
+	Rows    [][]byte
+	Threads int
 }
 
 // EvolveResponse is the next state of the strip, without the halo rows.
