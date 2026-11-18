@@ -1,65 +1,158 @@
-[1] This is my Game of Life coursework in Go. Here's the README and the step guide.
-What do I need to do for step 1?
+[1] this is my Game of Life coursework in Go. heres the README and the step guide.
+what do i need to do for step 1?
 <pasted README and guide>
 
-[2] Explain what the distributor function does in the skeleton.
+[2] explain what the distributor function does in the skeleton
 
-[3] What's the difference between ioInput and ioOutput?
+[3] whats the diffrence between ioInput and ioOutput?
 
-[4] Give me the code for step 1: read the image, run the turns, send FinalTurnComplete.
+[4] give me the code for step 1: read the image, run the turns, send FinalTurnComplete
 
-[5] What does this line do: world[y] = make([]byte, width)
+[5] what does this line do: world[y] = make([]byte, width)
 
-[6] My test fails, here's the output. What's wrong?
+[6] my test fails, heres the output. whats wrong?
 <pasted failing TestGol output>
 
 [7] [Changed the wrap-around like it said, tests pass.]
-Explain the wrap-around part so I understand it.
+explain the wrap around part so i understand it
 
-[8] Now step 2. How do I split the work between threads? Give me the code.
+[8] now step 2. how do i split the work between threads? give me the code
 
-[9] What is a WaitGroup and why do I need it here?
+[9] what is a WaitGroup and why do i need it here?
 
-[10] Test fails for 16x16 with 3 threads, some rows are wrong.
+[10] test fails for 16x16 with 3 threads, some rows are wrong
 <pasted output>
 
 [11] [The last strip was missing rows. Fixed with the AI's code.]
-Does my code have a race condition? go test -race passes.
+does my code have a race condition? go test -race passes
 
-[12] Step 3 code please. It needs to send AliveCellsCount every 2 seconds.
+[12] step 3 code please. it needs to send AliveCellsCount every 2 secs
 
-[13] What is time.NewTicker and what does defer ticker.Stop() do?
+[13] what is time.NewTicker and what does defer ticker.Stop() do
 
-[14] -race says there's a data race in my ticker code.
+[14] -race says theres a data race in my ticker code
 <pasted race report>
 
 [15] [Moved the ticker into the distributor's select like suggested. Race gone.]
 
-[16] Code for saving the final board as a PGM.
+[16] code for saving the final board as a PGM
 
-[17] What does "%vx%vx%v" mean in Sprintf?
+[17] what does "%vx%vx%v" mean in Sprintf
 
-[18] Step 5: s, q and p keys. Give me the code.
+[18] step 5: s, q and p keys. give me the code
 
-[19] What is a rune?
+[19] what is a rune?
 
-[20] TestKeyboard fails, here's the error.
+[20] TestKeyboard fails, heres the eror
 <pasted output>
 
-[21] Step 6 code for CellFlipped and TurnComplete.
+[21] step 6 code for CellFlipped and TurnComplete
 
 [22] [All tests pass, including go test ./tests -race.]
-Is my parallel part complete for all the success criteria?
+is my parallel part complete for all the sucess criteria?
 
-[23] How do I write a benchmark for this in Go?
+[23] how do i write a benchmark for this in go?
 
-[24] Give me a benchmark that runs 512x512 for 1 to 16 threads.
+[24] give me a benchmark that runs 512x512 for 1 to 16 threads
 
-[25] Here are my results. What graph should I make and what does it show?
+[25] here are my results. what graph should i make and what does it show?
 <pasted numbers>
 
-[26] Why does it stop getting faster after 8 threads?
+[26] why does it stop getting faster after 8 threads
 
-[27] What questions might they ask me in the viva about the parallel part?
+[27] what questions might they ask me in the viva about the parallel part?
 
-[28] Explain my worker code line by line so I can explain it in the viva.
+[28] explain my worker code line by line so i can explain it in the viva
+
+[29] our parallel version passes every test. for 70%+ we need to compare three memory
+strategys: heap allocation, double buffering and map-reduce. before any code, define
+each one for our Game of Life in one paragraph: what memory exists, who writes to it,
+and how many allocaitons happen per turn.
+
+[30] our current version swaps src and dst each turn and workers write their rows
+straight into dst. is that "double buffering" as the brief means it, or is somthing
+missing?
+
+[31] for a fair comparison, everything except the memory strategy has to stay the same.
+list what must be identical across the three versions (the row split, countNeighbours,
+the events sent, how the ticker works) so a diffrence in time can only come from memory.
+
+[32] well keep each version in its own folder so they cant break each other. any
+problem with that compared to a flag or a git branch, apart from repeated code?
+
+[33] heap version: each turn every worker makes its own new [][]byte for its strip and
+sends it back on a channel, and the distributor builds the new world from the peices.
+heres our worker. does each strip really end up on the heap? how can we check what
+escape analysis decides?
+<pasted code>
+
+[34] [Ran go build -gcflags=-m, the strip escapes to the heap as expected.]
+predict before we benchmark: should the heap version be slower than double buffering
+for 16x16, for 512x512, or for both? why?
+
+[35] go test ./tests -race passes for the heap version. are there tests that pass by
+luck here? for example does TestSdl still see every CellFlipped if the world is rebuilt?
+
+[36] map-reduce design: each worker only reads the board and sends the coordinates of
+every cell that flips into one shared buffered channel (map). the distributor applies
+all the flips to the board (reduce). workers signal done when there strip is finished.
+check the design: is the board ever read and written in the same turn?
+
+[37] how does the distributor know all the flips have arrived? our worker sends done
+after its last flip. is it guarenteed that every flip is already in the channel buffer
+when done is recieved, or could some still be on their way?
+
+[38] what happens if the flips buffer is full? could the workers and the distributor
+deadlock, given the distributor is waiting for done before it reads the flips?
+<pasted distributor loop>
+
+[39] [The AI found a deadlock when the buffer is smaller than the number of flips in
+one turn. We changed the distributor to keep reading flips while it waits for done.]
+explain why that fix removes the deadlock, so i can say it in the viva
+
+[40] the buffer size now only changes speed, not correctness. design a small benchmark
+that varies the buffer size (1, 64, 1024, width*height) and predict the shape of the
+results
+
+[41] a nice side effect: the flips are exactly the CellFlipped events SDL needs. is it
+fair to count that as an advantage of map-reduce in the report, or is it unrelated to
+memory?
+
+[42] we have three benchmark files. one was run on an Apple M4 laptop and the others on
+an AMD Ryzen machine. can we compare them in one graph? what should we do insted?
+
+[43] [Reran all three versions on the same machine, mains plugged in, nothing else
+running, 10 runs each.]
+is 10 runs enough? how do we show the spread: error bars from the standard deviation,
+or min and max? what does benchstat give us?
+
+[44] here are the results for 512x512 with 1-16 threads. map-reduce is slowest at
+every thread count. our guess: every flip is a channel send, and a channel send costs
+way more than writing a byte. how can we prove that, not just guess?
+<pasted table>
+
+[45] ran with -benchmem: the heap version allocates about width*height bytes per turn,
+double buffer almost nothing. does the extra time match what allocating and garbage
+collecting that much memory should cost? how can GODEBUG=gctrace=1 confirm it?
+
+[46] help me read this go tool trace output. are the workers waiting on the channel or
+running? where is the idle time?
+<pasted screenshot description>
+
+[47] for 16x16, adding threads makes all three versions slower. explain why in two
+sentences for the report
+
+[48] heres our comparison section. point out every sentence that claims more than the
+data shows, and every result we show without explaining.
+<pasted section>
+
+[49] is there a case where map-reduce would beat double buffering? for example a board
+where very few cells change each turn. could we test that quickly with one of the
+existing images?
+
+[50] act as a viva examiner who has read our three worker.go files. ask me 8
+questions comparing them, one at a time, and tell me what a full-marks answer adds.
+
+[51] my answer: "double buffering is fastest because it alocates both boards once, and
+the swap only swaps two slice headers, so the garbage collector has no work". what
+would make it a full-marks answer?
