@@ -27,31 +27,32 @@ func distributor(p Params, c distributorChannels) {
 	src := newWorld(p)
 	loadWorld(p, c, src)
 
+	turn := 0
+	c.events <- StateChange{turn, Executing}
+
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+
 	// Connect to server
 	client, err := rpc.Dial("tcp", *brokerAddr)
 	util.Check(err)
 	defer client.Close()
 
-	req := stubs.StartRequest{
+	req := stubs.RunRequest{
 		World:   src,
 		Turns:   p.Turns,
 		Threads: p.Threads,
 	}
+	res := stubs.RunResponse{}
 
-	// Hand the world to the broker and wait until it has started this run.
-	// Only then are we executing, and only then may key presses reach the broker,
-	// so they always see this run's turn, never the previous run's.
-	err = client.Call(stubs.Start, req, &stubs.Empty{})
+	// Claim the broker first and wait for the reply, so every later call
+	// (Pause, Stop, Counts, Snapshot) is handled by our own run, not a previous one.
+	started := stubs.StartResponse{}
+	err = client.Call(stubs.Start, req, &started)
 	util.Check(err)
 
-	c.events <- StateChange{0, Executing}
-
-	ticker := time.NewTicker(2 * time.Second)
-	defer ticker.Stop()
-
-	// Wait for the run to finish in the background, so we can handle keys and the ticker meanwhile.
-	res := stubs.RunResponse{}
-	call := client.Go(stubs.Run, stubs.Empty{}, &res, nil)
+	// Then start the turns asynchronously, so we can serve the ticker and key presses meanwhile.
+	call := client.Go(stubs.Run, stubs.RunIDRequest{ID: started.ID}, &res, nil)
 
 	paused := false // whether this controller has paused the broker
 	kill := false   // whether to shut the broker down after the run ends

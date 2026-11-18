@@ -1,15 +1,24 @@
 package stubs
 
-// Start hands the broker a world and starts evolving it in the background.
-// It replies once the broker holds the new world at turn 0, so every call made after it applies to this run.
+// Start claims the broker for a new run (synchronous). Run then executes that run's turns.
 var Start = "Broker.Start"
 
-// Run waits for the run that Start began to finish, and returns its final world.
+// Run is the name of the broker's RPC method that evolves the started world for its turns.
 var Run = "Broker.Run"
 
-// StartRequest is what the controller sends: the starting world and how many TOTAL turns to evolve it.
+// StartResponse identifies the run that Start claimed.
+type StartResponse struct {
+	ID int
+}
+
+// RunIDRequest tells Run which claimed run to execute.
+type RunIDRequest struct {
+	ID int
+}
+
+// RunRequest is what the controller sends: the starting world and how many TOTAL turns to evolve it.
 // Threads is how many goroutines each worker should use for its strip.
-type StartRequest struct {
+type RunRequest struct {
 	World   [][]byte
 	Turns   int
 	Threads int
