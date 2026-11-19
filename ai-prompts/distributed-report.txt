@@ -1,0 +1,78 @@
+[1] heres my stage 2 outline: 1.1 functionality, 1.2 data sent over the network, 1.3
+problems solved, 2.1 acquiring results, 2.2 distributed with workers, 2.3 distributed
+vs parallel, 2.4 fault tolerance, 2.5 extension, 2.6 potential improvements,
+3 conclusion. stage 2 has about 3 of our 6 pages. which section gets too much space
+for its marks, and which too little?
+
+[2] heres 1.1 and figure 1. <pasted> could a reader rebuild the data flow (who sends
+what, when, and how much) from these alone? does the figure still match the text:
+Start sends the board, Run returns the final board?
+
+[3] heres my design. for each choice (stateless workers, one broker, net/rpc, full
+board every turn), do i say why we chose it and what we gave up? list the ones
+missing a reason.
+
+[4] heres the table in 1.2. <pasted> do the sizes add up: 0.26 MB per board, about
+0.5 MB through the broker per turn at 512x512? check my arithmetic.
+
+[5] heres 1.3 problems solved. <pasted> for each item, is it clear what went wrong and
+how we know the fix works? which one would an examiner push on?
+
+[6] heres 2.1. <pasted> is anything missing that a reader needs to repeat it
+(instance type, region, number of runs, where the controller ran, how workers were
+added)?
+
+[7] 2.2 mentions slow outliers (11.06 s, 6.23 s) and gives the medians too. table 1
+and figure 2 use means. is that consistent, and should the text say which one the
+conclusions rely on?
+
+[8] 2.2 explains the 1.9x limit with two costs that don't shrink (0.5 MB through the
+broker every turn, and the controller's image IO), and an amdahl fit of about 43%
+serial work from the 1- and 2-worker medians. is the fit done correctly, and is
+"close to 4.93 s" a fair description of a 5.4 s prediction?
+
+[9] 2.2 says 16x16 stays at 0.6 ms "whatever the number of workers", so "the calls do
+run concurrently". does a flat time actually prove the calls run concurrently, or
+could something else explain it?
+
+[10] heres 2.3. <pasted> is comparing 4 AWS workers with 16 local threads fair when the
+hardware differs? we say a t3.micro core is slower. is that enough, and does it
+change the conclusion?
+
+[11] check every caption in stage 2. <pasted> does each say the setup (AWS or local,
+board size, turns), the number of runs, mean or median, and what to notice?
+
+[12] heres 2.4. <pasted> does it separate what we tested (killing a worker), what we
+fixed (controller takeover, key presses), and what is only a proposal (recovery)?
+point out anywhere these are mixed up.
+
+[13] heres the key press paragraph. <pasted> could someone who has not seen our code
+follow both bugs and why the final fix works, from this paragraph alone? list where
+they would get lost.
+
+[14] heres my description of Start, Run and the takeover. <pasted> does it describe
+the code as it is now? <pasted broker.go Start and Run> list anything that no longer
+matches.
+
+[15] heres 2.5 and table 2. <pasted> is the explanation for the small gain (t3.micro's
+two vCPUs are hyperthreads of one core, and the broker round trip) supported by the
+numbers? is "no clear further gain at 4 threads" fair given the standard deviations?
+
+[16] heres 2.6. <pasted> for each idea (halo exchange, bit-packed cells, several turns
+per call), do i link it to a measured bottleneck and say roughly how much it saves?
+check the "0.5 MB to about 2 kB" figure for halo exchange.
+
+[17] heres the conclusion. <pasted> does it answer "was distributing worth it, and
+why?" in a way that follows from our results? does it claim anything not shown
+earlier?
+
+[18] list every "passes" claim in stage 2 (1.1, 2.4, 2.5). i will check which tests we
+ran, where (AWS or local), and on which version of the code.
+
+[19] does any section of stage 2 contradict another? for example, what 2.1 says about
+Threads against what 2.5 says the workers do.
+
+[20] list every place stage 1 and stage 2 mix units (MB/kB, s/ms/µs) or switch between
+means and medians without saying so.
+
+[21] list every number in stage 2 with its section.
